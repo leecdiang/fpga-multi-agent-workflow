@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>First Divergence · FPGA trace lab</title>
-<meta name="description" content="Lead three agents through seven cycles of a ready/valid interface. Decide which evidence justifies changing the RTL.">
-<meta property="og:title" content="First Divergence · FPGA trace lab">
+<title>FPGA development with three agents</title>
+<meta name="description" content="Workflow and task list for FPGA development across a coordinator, an EDA server and a test host.">
+<meta property="og:title" content="FPGA development with three agents">
 <meta property="og:type" content="website">
-<meta property="og:description" content="Both counters say four. Would you sign off? Lead three agents through seven clock edges and decide which evidence warrants an RTL change.">
-<meta property="og:image" content="https://leecdiang.github.io/first-divergence/share.png">
-<meta property="og:image:alt" content="The third transfer enters a buffer as 43 and leaves as 42.">
+<meta property="og:description" content="How I split FPGA network card development between three sessions, check test results and decide what to change.">
+<meta property="og:image" content="https://leecdiang.com/first-divergence/share.png">
+<meta property="og:image:alt" content="The engineer and coordinator compare evidence from the EDA server and test host.">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23153479'/%3E%3Cg fill='none' stroke-width='4'%3E%3Cpath d='M6 33h13V18h25v15h14' stroke='%237bf7d6'/%3E%3Cpath d='M6 45h26V29h12' stroke='white'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
-:root{--ink:#10234a;--soft:#4c6080;--blue:#1647b9;--rule:#ccd9ea;--mint:#77f4d9;--amber:#ffcf89;--plot:#0d2350;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
-body{margin:0;background:#f5f8fe;color:var(--ink);font:16px/1.5 "Avenir Next",system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+:root{--ink:#1d2f45;--soft:#506379;--blue:#075ab9;--rule:#ccd9ea;--amber:#934f0d;--plot:#fff;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+body{margin:0;background:#ffffff;color:var(--ink);font:16px/1.5 "Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif}
 button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button{border:0;background:none;padding:0;text-align:left}
 button:hover,a:hover{color:var(--blue)}
@@ -28,54 +28,61 @@ h1,h2,p{margin:0}
 .wrap{width:min(1216px,92%);margin-inline:auto}
 header,nav,.brand,.lead,.toolbar,.foot,.legend,.choices,.case-nav,.readout{display:flex;align-items:center}
 header,.toolbar,.lead,.foot{justify-content:space-between}
-header{min-height:82px;border-bottom:1px solid var(--rule)}
+header{min-height:68px;border-bottom:1px solid var(--rule)}
 .brand{font-size:21px;line-height:1;letter-spacing:-.9px;font-weight:700;gap:12px}
 .brand svg{width:46px;color:var(--blue)}
 nav{gap:26px;font-weight:600;color:var(--soft);font-size:15px}
 nav a{text-decoration:none}
 #language{border-left:1px solid var(--rule);padding-left:24px;color:var(--blue)}
+[hidden]{display:none!important}
+#views{gap:30px;border-bottom:1px solid var(--rule)}
+#views a{display:block;padding:13px 0 11px;border-bottom:2px solid transparent}
+#views [aria-current=page]{color:var(--blue);border-color:currentColor}
+#png{margin-left:auto;color:var(--blue);font-size:14px}
+#figure{max-width:966px;margin:9px auto 24px}
+#diagram{display:block;width:100%;height:auto;cursor:zoom-in}
 .lead{gap:24px;margin:42px 0 28px}
-h1{font-size:clamp(33px,3.5vw,51px);line-height:1.1;font-weight:700;letter-spacing:-.04em;text-wrap:balance}
+h1{font-size:clamp(28px,3.1vw,42px);line-height:1.1;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
 :lang(zh) h1{letter-spacing:-.025em}
 #intro{color:var(--soft);font-size:17px;max-width:790px;margin-top:13px}
 .case-nav{background:#e1e9f7;border-radius:11px;padding:5px;flex:none;gap:2px}
 .case-nav button{padding:9px 16px;border-radius:7px;font-weight:650;white-space:nowrap;color:#355178;font-size:15px}
 .case-nav button[aria-pressed=true]{color:white;background:var(--blue)}
 .case-nav button[aria-pressed=false]:hover{background:#f8fbff}
-main{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(325px,1fr);gap:clamp(25px,3.1vw,52px);align-items:start}
-.scope{--name:107px;overflow:hidden;background:var(--plot);color:#eaf3ff;border-radius:17px;box-shadow:0 10px 28px #0d28651a}
-.toolbar{padding:20px 24px 17px;background:#153269}
+#lab main{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(325px,1fr);gap:clamp(25px,3.1vw,52px);align-items:start}
+.scope{--name:107px;overflow:hidden;background:var(--plot);color:var(--blue);border:1.5px solid #c4d8ed;border-radius:12px}
+.toolbar{padding:20px 24px 17px;background:#e6f1fd}
 .toolbar h2{font-size:19px;letter-spacing:-.3px}
-.legend{gap:21px;font-size:14px;color:#e1ebff}
-.legend span:before{content:"";display:inline-block;vertical-align:middle;margin:0 7px 3px 0;width:11px;height:11px;border-radius:3px;background:var(--mint)}
-.legend .hold:before{background:transparent;border:1.5px dashed #93b0e4;box-sizing:border-box}
-.plot{display:grid;grid-template-columns:var(--name) repeat(7,minmax(0,1fr));padding:13px 22px 21px;position:relative;isolation:isolate;background:radial-gradient(circle,#99c5ff21 1px,transparent 1.1px) 0 0/13px 13px}
+.legend{gap:21px;font-size:14px;color:#344f70}
+.legend span:before{content:"";display:inline-block;vertical-align:middle;margin:0 7px 3px 0;width:11px;height:11px;border-radius:3px;background:#cde5fc}
+.legend .hold:before{background:transparent;border:1.5px dashed #6985a6;box-sizing:border-box}
+.plot{display:grid;grid-template-columns:var(--name) repeat(7,minmax(0,1fr));padding:13px 22px 21px;position:relative;isolation:isolate;background:white}
 .axis,.cycle,.sig,.bus,.nth{display:grid;align-items:center;min-width:0}
-.axis,.cycle{height:42px;font-size:13px;font-weight:600;color:#bdd3f8}
+.axis,.cycle{height:42px;font-size:13px;font-weight:600;color:#355b83}
 .cycle,.bus,.nth{justify-items:center;font-family:var(--mono);font-weight:500;font-size:15px}
 .axis{background:var(--plot);font-family:var(--mono);letter-spacing:-.3px;font-weight:400;font-size:15px}
 .sig{grid-column:2/span 7}
 .sig svg{width:100%;height:56px;overflow:visible}
 .bus{font-size:clamp(16px,1.5vw,21px);font-weight:600;height:58px;position:relative;z-index:-1}
-.bus:before{content:"";position:absolute;inset:7px 1px;background:var(--mint);clip-path:polygon(0 50%,9% 0,91% 0,100% 50%,91% 100%,9% 100%);z-index:-1}
+.bus:before{content:"";position:absolute;inset:7px 1px;background:#cde5fc;clip-path:polygon(0 50%,9% 0,91% 0,100% 50%,91% 100%,9% 100%);z-index:-1}
 .bus.pass{color:#102647}
-.bus.wait:before{clip-path:none;inset:8px 5px;border:1.6px dashed #90addd;border-radius:4px;background:#213d70}
-.bus.wait{color:#bfd3f4}
+.bus.wait:before{clip-path:none;inset:8px 5px;border:1.6px dashed #91a6bd;border-radius:4px;background:#f1f5fa}
+.bus.wait{color:#48637e}
 .bus.empty:before{background:transparent}
-.bus.empty,.nth.idle{color:#7896c5}
-.bus.diff:before{background:var(--amber)}
-.nth{height:35px;color:var(--mint);font-size:14px}
+.bus.empty,.nth.idle{color:#7a8899}
+.bus.diff:before{background:#ffe4b7}
+.nth{height:35px;color:var(--blue);font-size:14px}
 .nth.diff{color:var(--amber);font-weight:700}
 .track-end{grid-column:1/-1;border-bottom:1px solid #6584b055;margin:9px 0}
-.probe{position:absolute;inset:0;z-index:2;border-left:1px solid #9ebde42e;grid-row:1/-1;height:100%}
-.probe:hover{background:#e4f5ff12}
-.probe:last-child{border-right:1px solid #9ebde42e}
-.probe[aria-pressed=true]{background:#e4f5ff0d;box-shadow:inset 0 0 0 1.6px #adcfffad;border-radius:6px}
+.probe{position:absolute;inset:0;z-index:2;border-left:1px solid #d9e4ee;grid-row:1/-1;height:100%}
+.probe:hover{background:#096ac313}
+.probe:last-child{border-right:1px solid #d9e4ee}
+.probe[aria-pressed=true]{background:#096ac30a;box-shadow:inset 0 0 0 1.6px #407fd1;border-radius:6px}
 .probe:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
-.cycle.active{color:white;font-weight:bold}
-.readout{gap:18px;min-height:74px;border-top:1px solid #345386;padding:16px 24px;font-size:15px}
+.cycle.active{color:var(--blue);font-weight:bold}
+.readout{gap:18px;min-height:74px;border-top:1px solid #c4d8ed;padding:16px 24px;font-size:15px}
 #point{font-family:var(--mono);white-space:nowrap;color:var(--amber);font-size:14px;font-weight:bold}
-#observation{color:#edf6ff}
+#observation{color:#1d2f45}
 #guide{margin:16px 0 0 3px;font-size:14px;color:var(--soft)}
 aside{min-width:0}
 #notes{display:grid;gap:18px}
@@ -105,7 +112,7 @@ aside{min-width:0}
 }
 @media(max-width:850px){
  .wrap{width:min(94%,710px)}
- main{display:block}
+ #lab main{display:block}
  .lead{align-items:start;flex-direction:column;gap:19px}
  #intro{font-size:16px}
  aside{margin-top:26px}
@@ -118,7 +125,11 @@ aside{min-width:0}
  .foot{margin-top:25px}
 }
 @media(max-width:560px){
- header{min-height:64px}
+ header{min-height:60px}
+ #views{gap:clamp(10px,3.3vw,18px);font-size:14px}
+ #views a{padding-block:11px 9px}
+ #png{font-size:13px}
+ #figure{margin-top:12px}
  .brand{font-size:17px;gap:7px}
  .brand svg{width:32px}
  nav{gap:14px;font-size:14px}
@@ -242,7 +253,14 @@ is furnished to do so, subject to the following conditions:
   </div>
   <nav><a id="playbook" href="https://github.com/leecdiang/first-divergence"></a><a href="https://github.com/leecdiang/first-divergence">GitHub</a><button id="language"></button></nav>
 </header>
-<div class="wrap">
+<nav id="views" class="wrap" aria-label="Workflow" hidden>
+  <a id="flowTab"></a><a id="rolesTab"></a><a id="traceTab"></a>
+  <a id="png" download>↓ PNG</a>
+</nav>
+<main id="figure" hidden>
+  <a id="fullSize"><img id="diagram" width="2520" height="3292" alt=""></a>
+</main>
+<div class="wrap" id="lab" hidden>
   <div class="lead">
     <div><h1 id="title" aria-live="polite"></h1><p id="intro"></p></div>
     <div id="cases" class="case-nav" role="group"></div>
@@ -263,7 +281,7 @@ is furnished to do so, subject to the following conditions:
   </main>
   <footer class="foot"><span id="about"></span><div><button id="reset"></button><button id="download"></button><a id="manual"></a></div></footer>
 </div>
-<noscript>Enable JavaScript to inspect these captures, or run python3 verify.py in the repository.</noscript>
+<noscript><p class="wrap"><a href="workflow.en.png">Workflow</a> · <a href="roles.en.png">Agent tasks</a> · <a href="workflow.zh-CN.png">流程图</a> · <a href="roles.zh-CN.png">分工表</a></p></noscript>
 <script id="captures" type="text/plain">
 run,cycle,in_valid,in_ready,in_tag,out_valid,out_ready,out_tag
 A,1,1,1,41,0,1,0
@@ -296,8 +314,7 @@ const rows = $("captures").textContent.trim().split("\n").slice(1).map(line => {
   return {run, edge:+edge, input:[+iv,+ir,+itag], output:[+ov,+or,+otag]};
 });
 const expected = [41,42,43,44];
-const isChinese = () => location.hash === "#zh" || (location.hash !== "#en" && navigator.language.startsWith("zh"));
-let zh = isChinese();
+let zh = false;
 let run = "B", step = 0, cursor = 2;
 const lang = (en,cn) => zh ? cn : en;
 const trace = () => rows.filter(r => r.run === run);
@@ -335,7 +352,7 @@ function draw(){
         path+= (i===0 ? "M0 "+h : "V"+h) + " H"+(i+1)*100+" ";
       }
       lines.push(axis(label+"_"+signal));
-      const color=index===0?"#79f6da":"#91baff";
+      const color=index===0?"#1166c9":"#197260";
       lines.push(cell("sig",`<svg viewBox="0 0 700 44" preserveAspectRatio="none" aria-hidden="true"><path d="${path}" fill="none" stroke="${color}" stroke-width="2.3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`));
     }
     const focus = p => step>0 && edgeOf(port)===p.edge ? " diff" : "";
@@ -411,9 +428,9 @@ function review(){
   $("notes").replaceChildren();
   $("choices").replaceChildren();
   $("explain").textContent="";
-  text("question","Your call as the engineer","由你做工程判断");
+  text("question","Next check","下一步");
   if(step===0){
-    text("title","Four transfers. Would you sign off?","传输了四笔，可以验收吗？");
+    text("title","Checking four accepted transfers","核对四笔传输的标签");
     text("intro","A one-entry buffer should deliver tags 41, 42, 43 and 44 in order. Both counters read four.","一个单级缓冲区应依次交付标签 41、42、43、44。输入和输出计数器都显示 4。");
     note(0,"A transfer occurs on a rising edge when valid and ready are both high.","在时钟上升沿，只有 valid 和 ready 同时为高才完成一笔传输。");
     note(1,"The output held tag 42 through two stalled cycles. I counted four transfers and six valid cycles.","输出在停顿的两拍中保持标签 42。我数到四次传输、六拍有效数据。");
@@ -422,7 +439,7 @@ function review(){
     option("Compare accepted tags","逐笔核对已接受的标签",()=>advance(1));
     option("Request a new probe","申请新增探针",probe);
   }else if(step===1 && same){
-    text("title","Held twice. Accepted once.","停顿两拍，只接收一次。");
+    text("title","One transfer after a two-cycle stall","停顿两拍，只接收一次。");
     text("intro","At edges 3 and 4 the receiver was busy. Tag 42 transferred at edge 5.","第 3、4 拍接收端未就绪，标签 42 在第 5 拍完成传输。");
     note(0,"The source must hold the tag stable while stalled. The repeated display is expected.","反压时发送方必须保持标签稳定。多拍显示相同标签符合预期。");
     note(1,`Accepted tags are ${seq("output")}.`,`实际接收顺序为 ${seq("output")}。`);
@@ -430,7 +447,7 @@ function review(){
     option("Accept this trace only","只验收这条记录",()=>advance(3));
     option("Approve all traffic patterns","放行所有流量模式",explain("We did not exercise other traffic or timing patterns.","其他流量和时序条件还没有被覆盖。"));
   }else if(step===1){
-    text("title","Where did tag 43 go?","标签 43 去了哪里？");
+    text("title","Transfer #3 has the wrong tag","第 3 笔输出的标签有误");
     text("intro",`Output transfer #${i+1} at edge ${edgeOf("output")} carried ${observed}. We expected ${expected[i]}.`,`第 ${edgeOf("output")} 拍的第 ${i+1} 笔输出应为 ${expected[i]}，实际为 ${observed}。`);
     note(0,"The buffer may hold a word for several cycles. Compare transfers by ordinal within this ordered stream.","缓冲区可能保留数据多拍。对这条保序流，应按传输序号对齐。");
     note(1,`I see ${seq("output")}. Edge 6 accepted a second 42 after the stall ended.`,`实际序列为 ${seq("output")}。停顿结束后，第 6 拍又接受了一次 42。`);
@@ -439,7 +456,7 @@ function review(){
     option("Compare both ports at edge 6","对比第 6 拍两端的值",explain("At edge 6 the input is already on transfer #4. Compare transfer #3 on both ports.","第 6 拍输入已经到了第 4 笔。需要在两端找到各自的第 3 笔。"));
     option("Ask for input transfer #3","追问第 3 笔输入的标签",()=>advance(2));
   }else if(step===2){
-    text("title","Which boundary changed the tag?","标签在哪一段发生了变化？");
+    text("title","Comparing input #3 and output #3","对比第 3 笔输入与输出");
     text("intro","The buffer started empty. Both ports share a clock and the capture includes the final drain.","缓冲区从空状态开始。两端时钟相同，采集一直持续到最后一笔排空。");
     note(0,"A single-entry stage preserves order. The third accepted input must match the third accepted output.","单级缓冲区保持顺序。第 3 笔被接受的输入应等于第 3 笔被接受的输出。");
     note(1,`Transfer #3 entered at edge ${edgeOf("input")} with tag ${incoming}. It left at edge ${edgeOf("output")} with tag ${observed}.`,`第 3 笔数据在第 ${edgeOf("input")} 拍进入，标签为 ${incoming}。第 ${edgeOf("output")} 拍离开，标签为 ${observed}。`);
@@ -449,11 +466,11 @@ function review(){
     option("Request more probes","申请更多探针",probe);
   }else{
     text("title",same?"This trace meets the contract.":upstream?"The input already contained the duplicate.":"The stage changed the tag.",same?"这条记录满足验收条件。":upstream?"重复标签来自上游。":"标签在缓冲区内发生了变化。");
-    text("intro",same?"No RTL change is justified by this trace. Keep it as a reference for the next run.":"You localized the first observed difference. Now check the injected cause in this teaching circuit.",same?"当前记录没有提供修改 RTL 的依据。将它保留为后续对照。":"你定位了首个可见分歧。现在可以对照教学电路里注入的故障。");
+    text("intro",same?"No RTL change is justified by this trace. Keep it as a reference for the next run.":"The two traces locate the mismatch. The simulation source shows how it happened.",same?"当前记录没有提供修改 RTL 的依据。将它保留为后续对照。":"两端记录指出了异常出现的位置。下面是对应的仿真逻辑。");
     note(0,same?"The register held tag 42 stable until the receiver accepted it.":upstream?"The testbench drives 42 again on source word three. The buffer uses its normal update rule.":"The fault blocks the payload write after a stall. At edge 5 the register keeps 42 while accepting 43.",same?"寄存器保持标签 42，直到接收端接受它。":upstream?"测试平台第 3 笔再次送出 42。缓冲区使用正常的更新逻辑。":"注入的故障在停顿后阻止数据更新。第 5 拍接受了 43，寄存器却保留了 42。");
     note(1,`Output · ${seq("output")}. ${same?"Four transfers with two stalls.":"Runs B and C have identical output waveforms."}`,`输出为 ${seq("output")}。${same?"共四次传输，两拍停顿。":"B 和 C 的输出波形逐拍相同。"}`);
     note(2,same?"Keep this verdict scoped to the seven samples. Try run B with the same acceptance rule.":upstream?"Check how the source increments its tag. Leave the buffer alone unless a boundary mismatch appears.":"Replay with the fault disabled. Require the sequence to recover and run A to remain clean before widening regression.",same?"结论只适用于这七拍。用相同的验收规则检查 B 组。":upstream?"检查上游更新标签的条件。若缓冲区两端序列仍然相符，保留现有实现。":"关闭故障注入重放。先要求序列恢复且 A 组仍通过，再扩大回归范围。");
-    text("question","Hand off the decision","交接本轮判断");
+    text("question","Decision record","本轮记录");
     const next={A:"B",B:"C",C:"A"}[run];
     option(`Inspect run ${next}`,`查看 ${next} 组`,()=>chooseRun(next),"final");
     option("Save decision record","保存决策记录",saveDecision);
@@ -486,12 +503,40 @@ function saveDecision(){
   download("decision-"+run+".md",lines.join("\n\n")+"\n","text/markdown");
 }
 function render(){
+  // The original #en and #zh links open the simulation directly.
+  const local=location.protocol==="file:";
+  const route=location.hash.slice(1);
+  zh=route==="zh" || route.endsWith("-zh") || (local && !route && navigator.language.startsWith("zh"));
+  const view=local || route==="en" || route==="zh" ? "trace" : route.startsWith("roles-") ? "roles" : "workflow";
+  const code=lang("en","zh");
   document.documentElement.lang=lang("en","zh-CN");
-  document.title="First Divergence · "+lang("FPGA trace lab","FPGA 波形实验室");
+  document.title=lang("FPGA development with three agents","FPGA 研发的三方协作流程");
+  $("views").hidden=local;
+  $("lab").hidden=view!=="trace";
+  $("figure").hidden=$("png").hidden=view==="trace";
+  $("language").onclick=()=>{location.hash=(view==="trace"?"":view+"-")+lang("zh","en");};
+  text("flowTab","Workflow","流程图");
+  text("rolesTab","Agent tasks","分工表");
+  text("traceTab","Simulation","仿真示例");
+  for(const [tab,name] of [["flowTab","workflow"],["rolesTab","roles"],["traceTab","trace"]]){
+    $(tab).href="#"+(name==="trace"?"":name+"-")+code;
+    $(tab).setAttribute("aria-current",name===view?"page":"false");
+  }
   text("language","中文","English");
   text("playbook","Playbook","协作手册");
   text("manual","Read the playbook ↗","阅读协作手册 ↗");
   $("manual").href=$("playbook").href=repo+"/blob/main/playbook"+lang("",".zh-CN")+".md";
+  if(view!=="trace"){
+    const src=view+"."+document.documentElement.lang+".png";
+    $("png").setAttribute("aria-label",lang("Download PNG","下载 PNG 原图"));
+    $("png").href=$("fullSize").href=src;
+    $("diagram").alt=view==="workflow"
+      ?lang("FPGA development with three agents. Open the full workflow diagram.","FPGA 研发的三方协作流程，点击查看原图。")
+      :lang("Responsibilities and evidence for each agent. Open the full task list.","三个 Agent 的分工，点击查看原图。");
+    $("diagram").src=src;
+    return;
+  }
+  document.title=lang("Ready/valid simulation","握手时序仿真")+" · First Divergence";
   $("cases").replaceChildren();
   $("cases").setAttribute("aria-label",lang("Choose a run","选择实验组"));
   for (const letter of ["A","B","C"]){
@@ -511,10 +556,9 @@ function render(){
   review();
   draw();
 }
-$("language").onclick=()=>{location.hash=zh?"en":"zh";};
 window.addEventListener("hashchange",()=>{
-  zh=isChinese();
   render();
+  window.scrollTo(0,0);
 });
 $("reset").onclick=()=>advance(0);
 $("download").onclick=()=>download("captures.csv",$("captures").textContent.trim()+"\n","text/csv");

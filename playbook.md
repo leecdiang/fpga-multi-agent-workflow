@@ -1,42 +1,12 @@
-# Leading an FPGA debug session
+# FPGA debug notes
 
-[First Divergence](README.md) · [中文手册](playbook.zh-CN.md) · [Try the seven-edge lab](https://leecdiang.github.io/first-divergence/#en)
+[Overview](README.md) · [Workflow](docs/workflow.en.png) · [Task list](docs/roles.en.png) · [Simulation](https://leecdiang.com/first-divergence/#en) · [简体中文](playbook.zh-CN.md)
 
-**Write down the decision before asking for work.** “Should we spend an overnight build on the receive buffer?” sets a useful budget. “Find the bug” leaves three agents free to spend it three times.
+## Before sending a request
 
-You can run this with three separate conversations. The engineer sets the technical goal, chooses among competing explanations, approves changes to shared systems and signs off on the result. The coordinator keeps the reasoning and the evidence together. The design and bench agents work in their own environments.
+When I ask for a check, I include the decision that depends on it. For example, I want to know whether to spend an overnight build on a buffer change or check the producer first. The design and bench sessions can answer different parts of that question in parallel.
 
-```mermaid
-flowchart TD
-    E["Engineer sets a decision, baseline and acceptance rule"] --> C["Coordinator writes two short requests"]
-    C --> D["EDA checks the design contract"]
-    C --> B["Bench checks the observed behavior"]
-    D --> J["Align versions, events and evidence"]
-    B --> J
-    J --> Q{"What can the engineer conclude?"}
-    Q -->|Need evidence| X["Ask one question that separates the explanations"]
-    X --> C
-    Q -->|Source or host| U["Check upstream with the same control"]
-    U --> J
-    Q -->|RTL change justified| R["Review the change and verify the failing case"]
-    R --> F["Full regression, build and timing review"]
-    F -->|Passed and authorized| T["Test the identified image on the bench"]
-    F -->|Failed| J
-    T --> J
-    Q -->|Criteria met| A["Accept the tested scope and record open risks"]
-    classDef lead fill:#123472,color:#fff,stroke:#3156a1
-    classDef agent fill:#e4effd,color:#112f60,stroke:#608bd2
-    classDef decision fill:#ffdfa9,color:#492d0c,stroke:#d79740
-    classDef accepted fill:#c8f7eb,color:#0c423b,stroke:#30967d
-    class E lead
-    class C,D,B agent
-    class Q decision
-    class A accepted
-```
-
-## Start with one decision
-
-Pick a known baseline and a single outcome that would change your plan. Have the engineer fill in these five lines and share them with the coordinator.
+Here is the context for the buffer example.
 
 ```text
 Decision     Should we change the buffer or inspect the producer?
@@ -78,7 +48,7 @@ First reconcile identity and units. Then find the earliest event at which the ob
 | “The new image is slower.” | A paired comparison on the same host, driver, CPU placement and traffic profile. | A host change can move the bottleneck. Keep cross-host results separate. |
 | “All tests passed.” | Planned, started, completed, failed, interrupted and unrun counts, with the case list. | A passing subset leaves work outstanding. Coverage is a separate claim. |
 
-**A good follow-up fits in one message.**
+For the repeated tag, I would ask the bench agent for one more observation.
 
 > For this run, return the third accepted input as (edge, tag) using the same rising-edge rule. Include the adjacent accepted inputs. If the capture starts mid-stream or the stream can reorder, stop and identify the missing alignment key.
 
@@ -106,7 +76,7 @@ For instance, “find out if it is stuck” gives no useful trigger. “On the f
 
 If the evidence points to the source, driver or test setup, assign the next controlled check there. Keep the existing RTL as the control. When authorized work ends or the environment no longer matches the plan, stop and record the discrepancy.
 
-## Leave a decision the next engineer can check
+## Handoff record
 
 Save the lab’s Markdown decision record for an example. For a live round, leave this short record next to the relevant run.
 
