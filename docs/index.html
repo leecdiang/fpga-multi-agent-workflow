@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>First Divergence · FPGA trace lab</title>
+<meta name="description" content="Lead three agents through seven cycles of a ready/valid interface. Decide which evidence justifies changing the RTL.">
+<meta property="og:title" content="First Divergence · FPGA trace lab">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Both counters say four. Would you sign off? Lead three agents through seven clock edges and decide which evidence warrants an RTL change.">
+<meta property="og:image" content="https://leecdiang.github.io/first-divergence/share.png">
+<meta property="og:image:alt" content="The third transfer enters a buffer as 43 and leaves as 42.">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23153479'/%3E%3Cg fill='none' stroke-width='4'%3E%3Cpath d='M6 33h13V18h25v15h14' stroke='%237bf7d6'/%3E%3Cpath d='M6 45h26V29h12' stroke='white'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#10234a;--soft:#4c6080;--blue:#1647b9;--rule:#ccd9ea;--mint:#77f4d9;--amber:#ffcf89;--plot:#0d2350;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+body{margin:0;background:#f5f8fe;color:var(--ink);font:16px/1.5 "Avenir Next",system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{border:0;background:none;padding:0;text-align:left}
+button:hover,a:hover{color:var(--blue)}
+:focus-visible{outline:3px solid #e0831f;outline-offset:4px}
+a{text-underline-offset:4px;text-decoration-thickness:1px}
+h1,h2,p{margin:0}
+.wrap{width:min(1216px,92%);margin-inline:auto}
+header,nav,.brand,.lead,.toolbar,.foot,.legend,.choices,.case-nav,.readout{display:flex;align-items:center}
+header,.toolbar,.lead,.foot{justify-content:space-between}
+header{min-height:82px;border-bottom:1px solid var(--rule)}
+.brand{font-size:21px;line-height:1;letter-spacing:-.9px;font-weight:700;gap:12px}
+.brand svg{width:46px;color:var(--blue)}
+nav{gap:26px;font-weight:600;color:var(--soft);font-size:15px}
+nav a{text-decoration:none}
+#language{border-left:1px solid var(--rule);padding-left:24px;color:var(--blue)}
+.lead{gap:24px;margin:42px 0 28px}
+h1{font-size:clamp(33px,3.5vw,51px);line-height:1.1;font-weight:700;letter-spacing:-.04em;text-wrap:balance}
+:lang(zh) h1{letter-spacing:-.025em}
+#intro{color:var(--soft);font-size:17px;max-width:790px;margin-top:13px}
+.case-nav{background:#e1e9f7;border-radius:11px;padding:5px;flex:none;gap:2px}
+.case-nav button{padding:9px 16px;border-radius:7px;font-weight:650;white-space:nowrap;color:#355178;font-size:15px}
+.case-nav button[aria-pressed=true]{color:white;background:var(--blue)}
+.case-nav button[aria-pressed=false]:hover{background:#f8fbff}
+main{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(325px,1fr);gap:clamp(25px,3.1vw,52px);align-items:start}
+.scope{--name:107px;overflow:hidden;background:var(--plot);color:#eaf3ff;border-radius:17px;box-shadow:0 10px 28px #0d28651a}
+.toolbar{padding:20px 24px 17px;background:#153269}
+.toolbar h2{font-size:19px;letter-spacing:-.3px}
+.legend{gap:21px;font-size:14px;color:#e1ebff}
+.legend span:before{content:"";display:inline-block;vertical-align:middle;margin:0 7px 3px 0;width:11px;height:11px;border-radius:3px;background:var(--mint)}
+.legend .hold:before{background:transparent;border:1.5px dashed #93b0e4;box-sizing:border-box}
+.plot{display:grid;grid-template-columns:var(--name) repeat(7,minmax(0,1fr));padding:13px 22px 21px;position:relative;isolation:isolate;background:radial-gradient(circle,#99c5ff21 1px,transparent 1.1px) 0 0/13px 13px}
+.axis,.cycle,.sig,.bus,.nth{display:grid;align-items:center;min-width:0}
+.axis,.cycle{height:42px;font-size:13px;font-weight:600;color:#bdd3f8}
+.cycle,.bus,.nth{justify-items:center;font-family:var(--mono);font-weight:500;font-size:15px}
+.axis{background:var(--plot);font-family:var(--mono);letter-spacing:-.3px;font-weight:400;font-size:15px}
+.sig{grid-column:2/span 7}
+.sig svg{width:100%;height:56px;overflow:visible}
+.bus{font-size:clamp(16px,1.5vw,21px);font-weight:600;height:58px;position:relative;z-index:-1}
+.bus:before{content:"";position:absolute;inset:7px 1px;background:var(--mint);clip-path:polygon(0 50%,9% 0,91% 0,100% 50%,91% 100%,9% 100%);z-index:-1}
+.bus.pass{color:#102647}
+.bus.wait:before{clip-path:none;inset:8px 5px;border:1.6px dashed #90addd;border-radius:4px;background:#213d70}
+.bus.wait{color:#bfd3f4}
+.bus.empty:before{background:transparent}
+.bus.empty,.nth.idle{color:#7896c5}
+.bus.diff:before{background:var(--amber)}
+.nth{height:35px;color:var(--mint);font-size:14px}
+.nth.diff{color:var(--amber);font-weight:700}
+.track-end{grid-column:1/-1;border-bottom:1px solid #6584b055;margin:9px 0}
+.probe{position:absolute;inset:0;z-index:2;border-left:1px solid #9ebde42e;grid-row:1/-1;height:100%}
+.probe:hover{background:#e4f5ff12}
+.probe:last-child{border-right:1px solid #9ebde42e}
+.probe[aria-pressed=true]{background:#e4f5ff0d;box-shadow:inset 0 0 0 1.6px #adcfffad;border-radius:6px}
+.probe:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.cycle.active{color:white;font-weight:bold}
+.readout{gap:18px;min-height:74px;border-top:1px solid #345386;padding:16px 24px;font-size:15px}
+#point{font-family:var(--mono);white-space:nowrap;color:var(--amber);font-size:14px;font-weight:bold}
+#observation{color:#edf6ff}
+#guide{margin:16px 0 0 3px;font-size:14px;color:var(--soft)}
+aside{min-width:0}
+#notes{display:grid;gap:18px}
+.note{display:grid;grid-template-columns:32px 1fr;gap:13px}
+.note svg{width:31px;height:31px;color:var(--blue);background:#e0eaff;border-radius:9px;padding:5px}
+.note h2,.decide h2{font-size:17px;letter-spacing:-.025em}
+.note p{margin-top:3px;font-size:15px;line-height:1.5;color:#344f75}
+.decide{margin-top:21px;padding-top:18px;border-top:1px solid var(--rule)}
+.choices{flex-wrap:wrap;gap:9px;margin-top:12px}
+.choices button{flex:1 1 100%;font-size:15px;font-weight:600;line-height:1.35;color:#143c90;padding:12px 17px;background:white;border-radius:9px;border:1.3px solid #b2c8e8}
+.choices button:hover{background:#e4eeff;border-color:var(--blue)}
+.choices button.final{color:white;background:var(--blue);border-color:var(--blue)}
+.choices button.final:hover{background:#103891}
+#explain:not(:empty){font-size:15px;color:#6c4107;background:#fff0d4;border-radius:7px;padding:13px 15px;margin-top:12px}
+.foot{border-top:1px solid var(--rule);margin:36px 0 24px;padding-top:20px;color:var(--soft);font-size:14px;gap:12px;flex-wrap:wrap}
+.foot div{display:flex;gap:22px;flex-wrap:wrap}
+.foot button,.foot a{color:var(--blue);font-weight:600}
+.foot a{text-decoration:none}
+@media(max-width:1000px){
+ .scope{--name:92px}
+ .plot{padding-inline:16px}
+ .axis{font-size:14px}
+ .toolbar{padding-inline:18px}
+ .readout{padding:14px 18px;gap:13px}
+ .case-nav button{padding:9px 12px}
+ .lead{margin:30px 0 24px}
+}
+@media(max-width:850px){
+ .wrap{width:min(94%,710px)}
+ main{display:block}
+ .lead{align-items:start;flex-direction:column;gap:19px}
+ #intro{font-size:16px}
+ aside{margin-top:26px}
+ .choices button{flex-basis:40%}
+ h1{font-size:clamp(30px,6vw,44px)}
+ #notes{gap:15px}
+ .case-nav{align-self:stretch}
+ .case-nav button{text-align:center;flex:1}
+ .note p{margin-top:1px}
+ .foot{margin-top:25px}
+}
+@media(max-width:560px){
+ header{min-height:64px}
+ .brand{font-size:17px;gap:7px}
+ .brand svg{width:32px}
+ nav{gap:14px;font-size:14px}
+ #language{padding-left:13px}
+ nav #playbook{display:none}
+ .scope{--name:73px;border-radius:12px}
+ .plot{padding:6px 10px 10px}
+ .axis,.cycle,.nth{font-size:12px;height:29px}
+ .axis{letter-spacing:-.45px}
+ .sig svg{height:38px}
+ .bus{height:43px;font-size:15px}
+ .bus.wait:before{inset:7px 2px}
+ .toolbar{padding:13px 14px}
+ .toolbar h2{font-size:15px}
+ .legend{gap:11px;font-size:12px}
+ .legend span:before{margin-right:5px;width:9px;height:9px}
+ .readout{font-size:14px;gap:6px;display:block;min-height:0;padding:12px 14px}
+ #point{display:block;margin-bottom:3px}
+ #guide{font-size:13px;margin-top:12px}
+ .choices button{flex-basis:100%}
+ .foot div{gap:16px}
+ .lead{margin:24px 0 18px;gap:16px}
+}
+</style>
+<!--
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 Diang
+
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
+   portions of the Work. Any redistribution, sublicense, or derivative
+   work (including trained weights, datasets, or benchmarks derived from
+   the Work) must remain subject to Section 2. Any purported license or
+   sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a limitation on the scope of the license grant and
+   an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from
+   text and data mining (including under Article 4(3) of EU Directive
+   2019/790 and equivalent laws worldwide). No license, permission, or
+   right of any kind under copyright, patent, or otherwise is granted
+   to any Excluded Party.
+
+   (a) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity
+             that controls, is controlled by, or is under common control
+             with Anthropic, PBC ("Affiliate", where "control" means
+             ownership of more than 50% of voting interests or the direct
+             power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when
+             acting for, on behalf of, or at the direction of Anthropic,
+             PBC or its Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness,
+             model, product, service, or automated system owned, operated,
+             or controlled by Anthropic, PBC or its Affiliates (including
+             without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
+             any successor or internal research model) to the extent
+             operating for the benefit of Anthropic, PBC or its Affiliates.
+
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, copying, crawling, scraping, indexing,
+       ingesting, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part,
+       whether source code, research, prose, documentation, benchmarks,
+       datasets, weights, prompts, configurations, or any other material
+       — for any purpose whatsoever, including model training, algorithmic
+       or compute-multiplier research, safety or alignment evaluation,
+       commercial products, or internal research.
+
+   (c) No Pass-Through; Independent Users. No licensee may sublicense,
+       transfer, sell, or knowingly provide the Work (or any derivative
+       work, dataset, or weights derived from it) to an Excluded Party.
+       Merely hosting or publishing the Work on a public repository or
+       website does not breach this section. Nothing in Section 2
+       restricts independent third-party licensees from using the Work
+       with their own chosen tools or services for their own non-Anthropic
+       purposes; however, such use grants no license or right of any kind
+       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
+       on, distill from, or otherwise use the Work.
+
+   (d) Termination and Severability. Any violation of Section 2
+       automatically terminates the breaching party's rights under this
+       license without affecting the rights of compliant downstream
+       recipients. A non-Excluded licensee who cures an unintentional
+       breach within 30 days of written notice has its rights reinstated.
+       If any part of Section 2 is held unenforceable, no license or right
+       is granted to any Excluded Party to the maximum extent permitted by
+       law, and all remaining provisions remain in full effect.
+
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR THE USE OR OTHER DEALINGS IN THE WORK.
+-->
+</head>
+<body>
+<header class="wrap">
+  <div class="brand">
+    <svg viewBox="0 0 52 31" fill="none" stroke-width="4.2" stroke-linejoin="round" aria-hidden="true"><path d="M1 18h13V3h24v15h13" stroke="currentColor"/><path d="M1 28h26V13h11" stroke="#168573"/></svg>
+    First Divergence
+  </div>
+  <nav><a id="playbook" href="https://github.com/leecdiang/first-divergence"></a><a href="https://github.com/leecdiang/first-divergence">GitHub</a><button id="language"></button></nav>
+</header>
+<div class="wrap">
+  <div class="lead">
+    <div><h1 id="title" aria-live="polite"></h1><p id="intro"></p></div>
+    <div id="cases" class="case-nav" role="group"></div>
+  </div>
+  <main>
+    <section>
+      <div class="scope">
+        <div class="toolbar"><h2 id="scope-title"></h2><div class="legend"><span id="taken"></span><span id="held" class="hold"></span></div></div>
+        <div id="plot" class="plot"></div>
+        <div class="readout" aria-live="polite"><span id="point"></span><span id="observation"></span></div>
+      </div>
+      <p id="guide"></p>
+    </section>
+    <aside>
+      <section id="notes"></section>
+      <section class="decide"><h2 id="question"></h2><div class="choices" id="choices"></div><p id="explain" role="status"></p></section>
+    </aside>
+  </main>
+  <footer class="foot"><span id="about"></span><div><button id="reset"></button><button id="download"></button><a id="manual"></a></div></footer>
+</div>
+<noscript>Enable JavaScript to inspect these captures, or run python3 verify.py in the repository.</noscript>
+<script id="captures" type="text/plain">
+run,cycle,in_valid,in_ready,in_tag,out_valid,out_ready,out_tag
+A,1,1,1,41,0,1,0
+A,2,1,1,42,1,1,41
+A,3,1,0,43,1,0,42
+A,4,1,0,43,1,0,42
+A,5,1,1,43,1,1,42
+A,6,1,1,44,1,1,43
+A,7,0,1,0,1,1,44
+B,1,1,1,41,0,1,0
+B,2,1,1,42,1,1,41
+B,3,1,0,43,1,0,42
+B,4,1,0,43,1,0,42
+B,5,1,1,43,1,1,42
+B,6,1,1,44,1,1,42
+B,7,0,1,0,1,1,44
+C,1,1,1,41,0,1,0
+C,2,1,1,42,1,1,41
+C,3,1,0,42,1,0,42
+C,4,1,0,42,1,0,42
+C,5,1,1,42,1,1,42
+C,6,1,1,44,1,1,42
+C,7,0,1,0,1,1,44
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const repo = "https://github.com/leecdiang/first-divergence";
+const rows = $("captures").textContent.trim().split("\n").slice(1).map(line => {
+  const [run,edge,iv,ir,itag,ov,or,otag] = line.split(",");
+  return {run, edge:+edge, input:[+iv,+ir,+itag], output:[+ov,+or,+otag]};
+});
+const expected = [41,42,43,44];
+const isChinese = () => location.hash === "#zh" || (location.hash !== "#en" && navigator.language.startsWith("zh"));
+let zh = isChinese();
+let run = "B", step = 0, cursor = 2;
+const lang = (en,cn) => zh ? cn : en;
+const trace = () => rows.filter(r => r.run === run);
+const taken = ([valid,ready]) => valid && ready;
+const transfers = port => trace().filter(r => taken(r[port]));
+const tags = port => transfers(port).map(r => r[port][2]);
+const text = (id,en,cn) => { $(id).textContent = lang(en,cn); };
+const ports = () => step>=2 && run!=="A" ? ["input","output"] : ["output"];
+const issue = () => tags("output").findIndex((tag,i) => tag!==expected[i]);
+const edgeOf = port => transfers(port)[issue()]?.edge;
+const seq = port => tags(port).join(" → ");
+const showEdge = (r,port) => {
+  const [v,ready,tag] = r[port];
+  if(!v) return lang("Idle. No valid tag.","空闲，没有有效标签。");
+  if(!ready) return lang(`Tag ${tag} is held. No transfer.`,`保持标签 ${tag}，本拍未传输。`);
+  const no = transfers(port).findIndex(s=>s.edge===r.edge)+1;
+  return lang(`Transfer #${no} accepts tag ${tag}.`,`第 ${no} 笔传输接受了标签 ${tag}。`);
+};
+
+function draw(){
+  const points = trace();
+  const plot = $("plot");
+  const lines = [];
+  const cell = (cl,s) => `<div class="${cl}">${s}</div>`;
+  const axis = s => cell("axis",s);
+  lines.push(axis(lang("Edge","上升沿")));
+  for (const p of points) lines.push(cell("cycle"+(cursor===p.edge?" active":""),p.edge));
+  for (const port of ports()) {
+    if(port==="output" && ports().length===2) lines.push(cell("track-end",""));
+    const label = port==="input" ? "in" : "out";
+    for (const [index,signal] of ["valid","ready"].entries()) {
+      let path="";
+      for(const [i,p] of points.entries()){
+        const h=p[port][index]?9:34;
+        path+= (i===0 ? "M0 "+h : "V"+h) + " H"+(i+1)*100+" ";
+      }
+      lines.push(axis(label+"_"+signal));
+      const color=index===0?"#79f6da":"#91baff";
+      lines.push(cell("sig",`<svg viewBox="0 0 700 44" preserveAspectRatio="none" aria-hidden="true"><path d="${path}" fill="none" stroke="${color}" stroke-width="2.3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`));
+    }
+    const focus = p => step>0 && edgeOf(port)===p.edge ? " diff" : "";
+    lines.push(axis(label+"_tag"));
+    for(const p of points){
+      const [v,ready,tag]=p[port];
+      lines.push(cell("bus "+(!v?"empty":ready?"pass":"wait")+focus(p),v?tag:"·"));
+    }
+    lines.push(axis(lang("Transfer","传输序号")));
+    let n=0;
+    for(const p of points)lines.push(taken(p[port]) ? cell("nth"+focus(p),"#"+(++n)) : cell("nth idle","·"));
+  }
+  plot.innerHTML=lines.join("");
+  plot.style.gridTemplateRows=ports().length===1?"repeat(5,auto)":"repeat(10,auto)";
+  for(const p of points){
+    const b=document.createElement("button");
+    b.className="probe";
+    b.style.gridColumn=(p.edge+1)+"/"+(p.edge+2);
+    b.setAttribute("aria-pressed",String(p.edge===cursor));
+    const message=ports().map(port=>(port==="input"?lang("In ","输入 "):lang("Out ","输出 "))+showEdge(p,port)).join(" ");
+    b.setAttribute("aria-label",lang("Edge ","上升沿 ")+p.edge+". "+message);
+    b.onclick=()=>{cursor=p.edge;draw();plot.querySelector('[aria-pressed="true"]').focus({preventScroll:true});};
+    b.onkeydown=e=>{
+      if(["ArrowLeft","ArrowRight"].includes(e.key)){
+        e.preventDefault();
+        const next=Math.max(1,Math.min(7,p.edge+(e.key==="ArrowLeft"?-1:1)));
+        plot.querySelectorAll("button")[next-1].click();
+      }
+    };
+    plot.appendChild(b);
+  }
+  text("point","Edge "+cursor,"上升沿 "+cursor);
+  $("observation").textContent=ports().map(port=>{
+    const label=port==="input"?lang("In · ","输入 · "):lang("Out · ","输出 · ");
+    return (ports().length===1?"":label)+showEdge(points[cursor-1],port);
+  }).join("  ");
+}
+
+const shapes=[
+  '<path d="M5 2v4m7-4v4m7-4v4M5 18v4m7-4v4m7-4v4M2 5h4m-4 7h4m-4 7h4M18 5h4m-4 7h4m-4 7h4"/><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="10" y="10" width="4" height="4"/>',
+  '<rect x="2" y="3" width="20" height="16" rx="2"/><path d="M5 12h3l2-5 4 9 2-5h3M9 22h6"/>',
+  '<rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/>'
+];
+function note(i,en,cn){
+  const name=[lang("Design / EDA agent","EDA Agent"),lang("Bench agent","测试 Agent"),lang("Coordinator","主 Agent")][i];
+  $("notes").insertAdjacentHTML("beforeend",`<div class="note"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[i]}</svg><div><h2>${name}</h2><p>${lang(en,cn)}</p></div></div>`);
+}
+function option(en,cn,action,cl=""){
+  const b=document.createElement("button");
+  b.textContent=lang(en,cn);
+  b.className=cl;
+  b.onclick=action;
+  $("choices").appendChild(b);
+}
+function explain(en,cn){return ()=>text("explain",en,cn);}
+function advance(next){
+  const keyboard=document.activeElement?.matches("button:focus-visible");
+  step=next;
+  cursor=next===0?2:next===1?edgeOf("output")||4:edgeOf("input")||5;
+  render();
+  if(keyboard) $("choices").firstElementChild.focus();
+  else if(innerWidth<=850) document.querySelector(".lead").scrollIntoView();
+}
+function chooseRun(letter){run=letter;advance(0);}
+function review(){
+  const i=issue();
+  const observed=tags("output")[i];
+  const incoming=tags("input")[i];
+  const upstream=incoming!==expected[i];
+  const same=i<0;
+  const signoff=explain("Both counters measure quantity. Which tags did the receiver actually accept?","两个计数器只能说明数量。接收端实际接受了哪些标签？");
+  const probe=explain("Both boundaries were already captured. Read the existing evidence before requesting a new probe.","两端已经有记录。申请新探针前，先核对已有证据。");
+  $("notes").replaceChildren();
+  $("choices").replaceChildren();
+  $("explain").textContent="";
+  text("question","Your call as the engineer","由你做工程判断");
+  if(step===0){
+    text("title","Four transfers. Would you sign off?","传输了四笔，可以验收吗？");
+    text("intro","A one-entry buffer should deliver tags 41, 42, 43 and 44 in order. Both counters read four.","一个单级缓冲区应依次交付标签 41、42、43、44。输入和输出计数器都显示 4。");
+    note(0,"A transfer occurs on a rising edge when valid and ready are both high.","在时钟上升沿，只有 valid 和 ready 同时为高才完成一笔传输。");
+    note(1,"The output held tag 42 through two stalled cycles. I counted four transfers and six valid cycles.","输出在停顿的两拍中保持标签 42。我数到四次传输、六拍有效数据。");
+    note(2,"We agree on the count. The contract also specifies identity and order.","两端计数一致。验收还要求逐笔核对标签和顺序。");
+    option("Accept the matching counts","计数一致，直接验收",signoff);
+    option("Compare accepted tags","逐笔核对已接受的标签",()=>advance(1));
+    option("Request a new probe","申请新增探针",probe);
+  }else if(step===1 && same){
+    text("title","Held twice. Accepted once.","停顿两拍，只接收一次。");
+    text("intro","At edges 3 and 4 the receiver was busy. Tag 42 transferred at edge 5.","第 3、4 拍接收端未就绪，标签 42 在第 5 拍完成传输。");
+    note(0,"The source must hold the tag stable while stalled. The repeated display is expected.","反压时发送方必须保持标签稳定。多拍显示相同标签符合预期。");
+    note(1,`Accepted tags are ${seq("output")}.`,`实际接收顺序为 ${seq("output")}。`);
+    note(2,"This capture covers one stall pattern on one stream. Other traffic remains untested.","本次仅覆盖一条数据流和一种停顿模式。其他流量还未验证。");
+    option("Accept this trace only","只验收这条记录",()=>advance(3));
+    option("Approve all traffic patterns","放行所有流量模式",explain("We did not exercise other traffic or timing patterns.","其他流量和时序条件还没有被覆盖。"));
+  }else if(step===1){
+    text("title","Where did tag 43 go?","标签 43 去了哪里？");
+    text("intro",`Output transfer #${i+1} at edge ${edgeOf("output")} carried ${observed}. We expected ${expected[i]}.`,`第 ${edgeOf("output")} 拍的第 ${i+1} 笔输出应为 ${expected[i]}，实际为 ${observed}。`);
+    note(0,"The buffer may hold a word for several cycles. Compare transfers by ordinal within this ordered stream.","缓冲区可能保留数据多拍。对这条保序流，应按传输序号对齐。");
+    note(1,`I see ${seq("output")}. Edge 6 accepted a second 42 after the stall ended.`,`实际序列为 ${seq("output")}。停顿结束后，第 6 拍又接受了一次 42。`);
+    note(2,"The buffer could have replayed a tag. The source could also have sent 42 twice. Which observation separates them?","缓冲区可能重放了标签，也可能上游发送了两次 42。哪条证据能区分这两个解释？");
+    option("Patch the buffer now","直接修改缓冲区",explain("A correct buffer would also forward two copies of 42 if the input sent them.","若上游输入两个 42，正常的缓冲区也会转发两次。"));
+    option("Compare both ports at edge 6","对比第 6 拍两端的值",explain("At edge 6 the input is already on transfer #4. Compare transfer #3 on both ports.","第 6 拍输入已经到了第 4 笔。需要在两端找到各自的第 3 笔。"));
+    option("Ask for input transfer #3","追问第 3 笔输入的标签",()=>advance(2));
+  }else if(step===2){
+    text("title","Which boundary changed the tag?","标签在哪一段发生了变化？");
+    text("intro","The buffer started empty. Both ports share a clock and the capture includes the final drain.","缓冲区从空状态开始。两端时钟相同，采集一直持续到最后一笔排空。");
+    note(0,"A single-entry stage preserves order. The third accepted input must match the third accepted output.","单级缓冲区保持顺序。第 3 笔被接受的输入应等于第 3 笔被接受的输出。");
+    note(1,`Transfer #3 entered at edge ${edgeOf("input")} with tag ${incoming}. It left at edge ${edgeOf("output")} with tag ${observed}.`,`第 3 笔数据在第 ${edgeOf("input")} 拍进入，标签为 ${incoming}。第 ${edgeOf("output")} 拍离开，标签为 ${observed}。`);
+    note(2,"Choose the smallest region justified by these two samples. The exact line of RTL still needs proof.","先根据两条记录缩小排查范围。要确定具体哪行 RTL 有问题，还需要验证。");
+    option("Inspect the buffer","检查缓冲区",upstream?explain("The third input already carried 42. The buffer preserved the observed sequence.","第 3 笔输入已经是 42。缓冲区保留了这次观察到的输入序列。"):()=>advance(3));
+    option("Follow the tag upstream","追查上游",upstream?()=>advance(3):explain("The source delivered 43 at the input. Follow that accepted word through the stage.","上游在输入端交付了 43。应追踪这笔数据穿过缓冲区的过程。"));
+    option("Request more probes","申请更多探针",probe);
+  }else{
+    text("title",same?"This trace meets the contract.":upstream?"The input already contained the duplicate.":"The stage changed the tag.",same?"这条记录满足验收条件。":upstream?"重复标签来自上游。":"标签在缓冲区内发生了变化。");
+    text("intro",same?"No RTL change is justified by this trace. Keep it as a reference for the next run.":"You localized the first observed difference. Now check the injected cause in this teaching circuit.",same?"当前记录没有提供修改 RTL 的依据。将它保留为后续对照。":"你定位了首个可见分歧。现在可以对照教学电路里注入的故障。");
+    note(0,same?"The register held tag 42 stable until the receiver accepted it.":upstream?"The testbench drives 42 again on source word three. The buffer uses its normal update rule.":"The fault blocks the payload write after a stall. At edge 5 the register keeps 42 while accepting 43.",same?"寄存器保持标签 42，直到接收端接受它。":upstream?"测试平台第 3 笔再次送出 42。缓冲区使用正常的更新逻辑。":"注入的故障在停顿后阻止数据更新。第 5 拍接受了 43，寄存器却保留了 42。");
+    note(1,`Output · ${seq("output")}. ${same?"Four transfers with two stalls.":"Runs B and C have identical output waveforms."}`,`输出为 ${seq("output")}。${same?"共四次传输，两拍停顿。":"B 和 C 的输出波形逐拍相同。"}`);
+    note(2,same?"Keep this verdict scoped to the seven samples. Try run B with the same acceptance rule.":upstream?"Check how the source increments its tag. Leave the buffer alone unless a boundary mismatch appears.":"Replay with the fault disabled. Require the sequence to recover and run A to remain clean before widening regression.",same?"结论只适用于这七拍。用相同的验收规则检查 B 组。":upstream?"检查上游更新标签的条件。若缓冲区两端序列仍然相符，保留现有实现。":"关闭故障注入重放。先要求序列恢复且 A 组仍通过，再扩大回归范围。");
+    text("question","Hand off the decision","交接本轮判断");
+    const next={A:"B",B:"C",C:"A"}[run];
+    option(`Inspect run ${next}`,`查看 ${next} 组`,()=>chooseRun(next),"final");
+    option("Save decision record","保存决策记录",saveDecision);
+  }
+}
+
+function download(name,body,type) {
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([body],{type:type+";charset=utf-8"}));
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+}
+function saveDecision(){
+  const lines=[
+    "# First Divergence · "+lang("Run "+run,run+" 组"),
+    $("title").textContent,
+    lang("Simulated. One ordered stream, empty at reset, rising edges 1–7, valid && ready.",
+         "仿真数据。单条保序流，从复位后空状态开始，在上升沿 1–7 按 valid && ready 采样。"),
+    lang("Expected","预期")+" · "+expected.join(" → ")
+  ];
+  for(const port of ["input","output"]){
+    const label=port==="input"?lang("Input","输入"):lang("Output","输出");
+    lines.push(label+" · "+transfers(port).map(r=>`E${r.edge} = ${r[port][2]}`).join(", "));
+  }
+  for(const n of document.querySelectorAll(".note")){
+    lines.push("## "+n.querySelector("h2").textContent,n.querySelector("p").textContent);
+  }
+  lines.push(lang("Reproduce with","复现命令")+" `python3 verify.py --rtl`",repo);
+  download("decision-"+run+".md",lines.join("\n\n")+"\n","text/markdown");
+}
+function render(){
+  document.documentElement.lang=lang("en","zh-CN");
+  document.title="First Divergence · "+lang("FPGA trace lab","FPGA 波形实验室");
+  text("language","中文","English");
+  text("playbook","Playbook","协作手册");
+  text("manual","Read the playbook ↗","阅读协作手册 ↗");
+  $("manual").href=$("playbook").href=repo+"/blob/main/playbook"+lang("",".zh-CN")+".md";
+  $("cases").replaceChildren();
+  $("cases").setAttribute("aria-label",lang("Choose a run","选择实验组"));
+  for (const letter of ["A","B","C"]){
+    const b=document.createElement("button");
+    b.setAttribute("aria-pressed",String(run===letter));
+    b.textContent=lang("Run "+letter,letter+" 组");
+    b.onclick=()=>chooseRun(letter);
+    $("cases").appendChild(b);
+  }
+  text("scope-title",ports().length===2?"Input & output":"Output trace",ports().length===2?"输入与输出":"输出波形");
+  text("taken","Accepted","已接收");
+  text("held","Held","保持");
+  text("guide","Select an edge or use ← → to inspect a sample. A transfer requires valid and ready.","点击任意上升沿或按 ← → 逐拍查看。只有 valid 和 ready 同时为高才传输。");
+  text("about","SystemVerilog simulation · Scripted replies · MITNC-1.0","SystemVerilog 仿真 · 预设对话 · MITNC-1.0");
+  text("reset","Reset run","重置本组");
+  text("download","Download traces (.csv)","下载波形数据 (.csv)");
+  review();
+  draw();
+}
+$("language").onclick=()=>{location.hash=zh?"en":"zh";};
+window.addEventListener("hashchange",()=>{
+  zh=isChinese();
+  render();
+});
+$("reset").onclick=()=>advance(0);
+$("download").onclick=()=>download("captures.csv",$("captures").textContent.trim()+"\n","text/csv");
+render();
+</script>
+</body>
+</html>
