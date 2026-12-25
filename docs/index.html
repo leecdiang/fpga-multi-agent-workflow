@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>FPGA development with three agents</title>
+<title>FPGA Multi-Agent Workflow</title>
 <meta name="description" content="Workflow and task list for FPGA development across a coordinator, an EDA server and a test host.">
-<meta property="og:title" content="FPGA development with three agents">
+<meta property="og:title" content="FPGA Multi-Agent Workflow">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://leecdiang.com/fpga-multi-agent-workflow/">
 <meta property="og:description" content="How I split FPGA network card development between three sessions, check test results and decide what to change.">
-<meta property="og:image" content="https://leecdiang.com/first-divergence/share.png">
+<meta property="og:image" content="https://leecdiang.com/fpga-multi-agent-workflow/share.png">
 <meta property="og:image:alt" content="The engineer and coordinator compare evidence from the EDA server and test host.">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -41,7 +42,8 @@ nav a{text-decoration:none}
 #png{margin-left:auto;color:var(--blue);font-size:14px}
 #figure{max-width:966px;margin:9px auto 24px}
 #diagram{display:block;width:100%;height:auto;cursor:zoom-in}
-.lead{gap:24px;margin:42px 0 28px}
+.lead{gap:24px;margin:34px 0 28px}
+#experiment{font-size:16px;font-weight:600;color:var(--blue);margin-bottom:8px}
 h1{font-size:clamp(28px,3.1vw,42px);line-height:1.1;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
 :lang(zh) h1{letter-spacing:-.025em}
 #intro{color:var(--soft);font-size:17px;max-width:790px;margin-top:13px}
@@ -130,7 +132,7 @@ aside{min-width:0}
  #views a{padding-block:11px 9px}
  #png{font-size:13px}
  #figure{margin-top:12px}
- .brand{font-size:17px;gap:7px}
+ .brand{font-size:clamp(14px,4.2vw,17px);letter-spacing:-.55px;gap:7px}
  .brand svg{width:32px}
  nav{gap:14px;font-size:14px}
  #language{padding-left:13px}
@@ -152,6 +154,11 @@ aside{min-width:0}
  .choices button{flex-basis:100%}
  .foot div{gap:16px}
  .lead{margin:24px 0 18px;gap:16px}
+}
+@media(max-width:405px){
+ .brand svg{display:none}
+ header nav{gap:9px;font-size:13px}
+ #language{padding-left:9px}
 }
 </style>
 <!--
@@ -249,9 +256,9 @@ is furnished to do so, subject to the following conditions:
 <header class="wrap">
   <div class="brand">
     <svg viewBox="0 0 52 31" fill="none" stroke-width="4.2" stroke-linejoin="round" aria-hidden="true"><path d="M1 18h13V3h24v15h13" stroke="currentColor"/><path d="M1 28h26V13h11" stroke="#168573"/></svg>
-    First Divergence
+    FPGA Multi-Agent Workflow
   </div>
-  <nav><a id="playbook" href="https://github.com/leecdiang/first-divergence"></a><a href="https://github.com/leecdiang/first-divergence">GitHub</a><button id="language"></button></nav>
+  <nav><a id="playbook"></a><a id="repository" href="https://github.com/leecdiang/fpga-multi-agent-workflow">GitHub</a><button id="language"></button></nav>
 </header>
 <nav id="views" class="wrap" aria-label="Workflow" hidden>
   <a id="flowTab"></a><a id="rolesTab"></a><a id="traceTab"></a>
@@ -262,7 +269,7 @@ is furnished to do so, subject to the following conditions:
 </main>
 <div class="wrap" id="lab" hidden>
   <div class="lead">
-    <div><h1 id="title" aria-live="polite"></h1><p id="intro"></p></div>
+    <div><p id="experiment">First Divergence</p><h1 id="title" aria-live="polite"></h1><p id="intro"></p></div>
     <div id="cases" class="case-nav" role="group"></div>
   </div>
   <main>
@@ -308,7 +315,7 @@ C,7,0,1,0,1,1,44
 </script>
 <script>
 const $ = id => document.getElementById(id);
-const repo = "https://github.com/leecdiang/first-divergence";
+const repo = $("repository").href;
 const rows = $("captures").textContent.trim().split("\n").slice(1).map(line => {
   const [run,edge,iv,ir,itag,ov,or,otag] = line.split(",");
   return {run, edge:+edge, input:[+iv,+ir,+itag], output:[+ov,+or,+otag]};
@@ -507,36 +514,38 @@ function render(){
   const local=location.protocol==="file:";
   const route=location.hash.slice(1);
   zh=route==="zh" || route.endsWith("-zh") || (local && !route && navigator.language.startsWith("zh"));
-  const view=local || route==="en" || route==="zh" ? "trace" : route.startsWith("roles-") ? "roles" : "workflow";
+  const simulation=local || route==="en" || route==="zh" || route.startsWith("first-divergence-");
+  const view=simulation ? "first-divergence" : route.startsWith("roles-") ? "roles" : "workflow";
   const code=lang("en","zh");
   document.documentElement.lang=lang("en","zh-CN");
-  document.title=lang("FPGA development with three agents","FPGA 研发的三方协作流程");
+  document.title="FPGA Multi-Agent Workflow";
   $("views").hidden=local;
-  $("lab").hidden=view!=="trace";
-  $("figure").hidden=$("png").hidden=view==="trace";
-  $("language").onclick=()=>{location.hash=(view==="trace"?"":view+"-")+lang("zh","en");};
+  $("lab").hidden=!simulation;
+  $("figure").hidden=$("png").hidden=simulation;
+  $("language").onclick=()=>{location.hash=view+"-"+lang("zh","en");};
   text("flowTab","Workflow","流程图");
   text("rolesTab","Agent tasks","分工表");
   text("traceTab","Simulation","仿真示例");
-  for(const [tab,name] of [["flowTab","workflow"],["rolesTab","roles"],["traceTab","trace"]]){
-    $(tab).href="#"+(name==="trace"?"":name+"-")+code;
+  for(const [tab,name] of [["flowTab","workflow"],["rolesTab","roles"],["traceTab","first-divergence"]]){
+    $(tab).href="#"+name+"-"+code;
     $(tab).setAttribute("aria-current",name===view?"page":"false");
   }
   text("language","中文","English");
   text("playbook","Playbook","协作手册");
   text("manual","Read the playbook ↗","阅读协作手册 ↗");
   $("manual").href=$("playbook").href=repo+"/blob/main/playbook"+lang("",".zh-CN")+".md";
-  if(view!=="trace"){
+  if(!simulation){
     const src=view+"."+document.documentElement.lang+".png";
     $("png").setAttribute("aria-label",lang("Download PNG","下载 PNG 原图"));
     $("png").href=$("fullSize").href=src;
     $("diagram").alt=view==="workflow"
-      ?lang("FPGA development with three agents. Open the full workflow diagram.","FPGA 研发的三方协作流程，点击查看原图。")
+      ?lang("FPGA Multi-Agent Workflow. Open the full workflow diagram.","FPGA 研发的三方协作流程，点击查看原图。")
       :lang("Responsibilities and evidence for each agent. Open the full task list.","三个 Agent 的分工，点击查看原图。");
     $("diagram").src=src;
     return;
   }
-  document.title=lang("Ready/valid simulation","握手时序仿真")+" · First Divergence";
+  document.title="First Divergence · FPGA Multi-Agent Workflow";
+  text("experiment","First Divergence · Ready/valid simulation","First Divergence · 握手时序仿真");
   $("cases").replaceChildren();
   $("cases").setAttribute("aria-label",lang("Choose a run","选择实验组"));
   for (const letter of ["A","B","C"]){

@@ -1,6 +1,6 @@
-# Working on an FPGA network card with three agents
+# FPGA Multi-Agent Workflow
 
-[简体中文](README.zh-CN.md) · [Playbook](playbook.md) · [Workflow](https://leecdiang.com/first-divergence/) · [Task list](https://leecdiang.com/first-divergence/#roles-en)
+[简体中文](README.zh-CN.md) · [Playbook](playbook.md) · [Workflow](https://leecdiang.com/fpga-multi-agent-workflow/) · [Task list](https://leecdiang.com/fpga-multi-agent-workflow/#roles-en)
 
 During six months of work on an FPGA network card, I usually kept three sessions open. One agent helped me plan experiments, another worked with the RTL and simulator on the EDA server, and a third tested the card over SSH.
 
@@ -34,9 +34,9 @@ If the original throughput fails to return, I want the host and board state from
 
 Start with [the three briefs](playbook.md#three-briefs) and substitute your own versions and acceptance criteria. The coordinator can run on any platform. The EDA agent needs access to the project, and the bench agent needs access to the test host. The briefs work without installing any agent skills.
 
-## A small simulation
+## First Divergence · Ready/valid simulation
 
-[View the traces](https://leecdiang.com/first-divergence/#en) · [Download the offline HTML](https://github.com/leecdiang/first-divergence/releases/latest/download/first-divergence.html)
+[View the traces](https://leecdiang.com/fpga-multi-agent-workflow/#first-divergence-en) · [Download the offline HTML](https://github.com/leecdiang/fpga-multi-agent-workflow/releases/latest/download/first-divergence.html)
 
 The browser replays a SystemVerilog example with scripted replies. Runs B and C have identical output waveforms. To tell them apart, find the third accepted input.
 
@@ -54,13 +54,13 @@ Count rising edges where `valid && ready` holds. In B the [buffer](example/stage
 This comparison works because the stage starts empty, preserves order and drains before capture ends. A design that reorders traffic needs a transaction key and a matching rule for retries.
 
 ```sh
-git clone https://github.com/leecdiang/first-divergence.git
-cd first-divergence
+git clone https://github.com/leecdiang/fpga-multi-agent-workflow.git
+cd fpga-multi-agent-workflow
 python3 verify.py
 python3 verify.py --rtl
 ```
 
-The Python check covers transfer order and stability during stalls. With Icarus Verilog (`iverilog` and `vvp`) installed, the last command also reruns the simulation and compares all 21 samples with the lab. [Replay checks](https://github.com/leecdiang/first-divergence/actions/workflows/replay.yml)
+The Python check covers transfer order and stability during stalls. With Icarus Verilog (`iverilog` and `vvp`) installed, the last command also reruns the simulation and compares all 21 samples with the lab. [Replay checks](https://github.com/leecdiang/fpga-multi-agent-workflow/actions/workflows/replay.yml)
 
 </details>
 

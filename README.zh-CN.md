@@ -1,6 +1,6 @@
-# FPGA 网卡开发中的三方协作
+# FPGA Multi-Agent Workflow
 
-[English](README.md) · [协作手册](playbook.zh-CN.md) · [流程图](https://leecdiang.com/first-divergence/#workflow-zh) · [分工表](https://leecdiang.com/first-divergence/#roles-zh)
+[English](README.md) · [协作手册](playbook.zh-CN.md) · [流程图](https://leecdiang.com/fpga-multi-agent-workflow/#workflow-zh) · [分工表](https://leecdiang.com/fpga-multi-agent-workflow/#roles-zh)
 
 过去半年做 FPGA 网卡，我通常开三个会话。一个和我一起分析问题，一个在 EDA 服务器上看 RTL、跑仿真和编译，另一个通过 SSH 连到插着板卡的测试机。
 
@@ -34,9 +34,9 @@
 
 把[三份任务单](playbook.zh-CN.md#三份任务单)分别发给对应会话，填上自己的版本和验收条件即可。主 Agent 不限平台，EDA 端需要能访问工程，测试端需要能访问测试机。使用这些任务单无需安装 Skill。
 
-## 仿真示例
+## First Divergence · 握手时序仿真
 
-[逐拍查看波形](https://leecdiang.com/first-divergence/#zh) · [下载离线网页](https://github.com/leecdiang/first-divergence/releases/latest/download/first-divergence.html)
+[逐拍查看波形](https://leecdiang.com/fpga-multi-agent-workflow/#first-divergence-zh) · [下载离线网页](https://github.com/leecdiang/fpga-multi-agent-workflow/releases/latest/download/first-divergence.html)
 
 测试端收到了四笔数据，计数器和发送端对得上。再看内容，预期的 `41、42、43、44` 却成了 `41、42、42、44`。网页使用 SystemVerilog 仿真数据和预设回复，可以离线运行。
 
@@ -64,13 +64,13 @@ B 组在[缓冲区](example/stage.sv)里注入了故障。第 5 拍接受了 43�
 ### 本地复现
 
 ```sh
-git clone https://github.com/leecdiang/first-divergence.git
-cd first-divergence
+git clone https://github.com/leecdiang/fpga-multi-agent-workflow.git
+cd fpga-multi-agent-workflow
 python3 verify.py
 python3 verify.py --rtl
 ```
 
-第一项检查传输顺序和反压期间的数据稳定性。最后一条命令需要 Icarus Verilog（`iverilog` 和 `vvp`），会重新仿真并核对网页里的 21 个样本。[查看自动检查记录](https://github.com/leecdiang/first-divergence/actions/workflows/replay.yml)
+第一项检查传输顺序和反压期间的数据稳定性。最后一条命令需要 Icarus Verilog（`iverilog` 和 `vvp`），会重新仿真并核对网页里的 21 个样本。[查看自动检查记录](https://github.com/leecdiang/fpga-multi-agent-workflow/actions/workflows/replay.yml)
 
 </details>
 

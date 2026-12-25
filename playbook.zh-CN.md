@@ -1,6 +1,6 @@
-# FPGA 调试中的任务与记录
+# FPGA Multi-Agent Workflow · 协作手册
 
-[项目首页](README.zh-CN.md) · [流程图](docs/workflow.zh-CN.png) · [分工表](docs/roles.zh-CN.png) · [仿真示例](https://leecdiang.com/first-divergence/#zh) · [English](playbook.md)
+[项目首页](README.zh-CN.md) · [流程图](docs/workflow.zh-CN.png) · [分工表](docs/roles.zh-CN.png) · [First Divergence 仿真实验](https://leecdiang.com/fpga-multi-agent-workflow/#first-divergence-zh) · [English](playbook.md)
 
 ## 发任务前
 

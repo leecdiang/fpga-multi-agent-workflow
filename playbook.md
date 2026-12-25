@@ -1,6 +1,6 @@
-# FPGA debug notes
+# FPGA Multi-Agent Workflow · Playbook
 
-[Overview](README.md) · [Workflow](docs/workflow.en.png) · [Task list](docs/roles.en.png) · [Simulation](https://leecdiang.com/first-divergence/#en) · [简体中文](playbook.zh-CN.md)
+[Overview](README.md) · [Workflow](docs/workflow.en.png) · [Task list](docs/roles.en.png) · [First Divergence simulation](https://leecdiang.com/fpga-multi-agent-workflow/#first-divergence-en) · [简体中文](playbook.zh-CN.md)
 
 ## Before sending a request
 
