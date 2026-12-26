@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the public example or synthetic data. Exclude proprietary RTL, project logs, hostnames and board addresses.
+        For security issues, [report privately](https://github.com/leecdiang/fpga-multi-agent-workflow/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit, Python version, Icarus Verilog version and OS
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the replay command and the first cycle where the expected and actual transfers differ.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
